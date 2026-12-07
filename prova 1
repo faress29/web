@@ -1,0 +1,274 @@
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { CalendarCheck, ChartColumn, Users } from "lucide-react";
+import { useEffect, useState } from "react";
+
+import { LanguageSwitcher } from "@/components/language-switcher";
+import { Logo } from "@/components/logo";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { APP_NAME, TRIAL_DAYS } from "@/lib/brand";
+import { useI18n } from "@/lib/i18n/provider";
+
+
+const TITLE = `${APP_NAME} — appointments and clients for independent professionals`;
+const DESCRIPTION = `A simple calendar and client list for physiotherapists, beauticians, hairdressers, trainers, therapists and consultants. Try ${APP_NAME} free for ${TRIAL_DAYS} days.`;
+
+// The home route ships no og:image, so serve-time hosting can inject the project's social preview.
+export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: TITLE },
+      { name: "description", content: DESCRIPTION },
+      { property: "og:title", content: TITLE },
+      { property: "og:description", content: DESCRIPTION },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: LandingPage,
+});
+
+const BENEFITS = [
+  {
+    icon: CalendarCheck,
+    title: "land.b1Title",
+    text: "land.b1Text",
+  },
+  {
+    icon: Users,
+    title: "land.b2Title",
+    text: "land.b2Text",
+  },
+  {
+    icon: ChartColumn,
+    title: "land.b3Title",
+    text: "land.b3Text",
+  },
+] as const;
+
+const FAQ = [
+  { q: "land.faq1q", a: "land.faq1a" },
+  { q: "land.faq2q", a: "land.faq2a" },
+  { q: "land.faq3q", a: "land.faq3a" },
+  { q: "land.faq4q", a: "land.faq4a" },
+  { q: "land.faq5q", a: "land.faq5a" },
+] as const;
+
+function TrialButton({ className }: { className?: string }) {
+  const { t } = useI18n();
+  return (
+    <Button asChild size="lg" className={className}>
+      <Link to="/auth" search={{ mode: "signup" }}>
+        {t("trial.cta", { days: TRIAL_DAYS })}
+      </Link>
+    </Button>
+  );
+}
+
+function LandingPage() {
+  const { t } = useI18n();
+  const vars = { app: APP_NAME, days: TRIAL_DAYS };
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (active) setSignedIn(Boolean(data.session));
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return (
+    <div className="min-h-dvh bg-background">
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
+        <Logo />
+        <div className="flex items-center gap-2">
+          <LanguageSwitcher className="min-w-0" />
+          <Button asChild variant="outline">
+            {signedIn ? (
+              <Link to="/dashboard">{t("land.openDashboard")}</Link>
+            ) : (
+              <Link to="/auth">{t("auth.signIn")}</Link>
+            )}
+          </Button>
+        </div>
+      </header>
+
+      <main>
+        <section className="mx-auto w-full max-w-6xl px-4 pb-14 pt-10 text-center sm:px-6 sm:pt-16">
+          <p className="mx-auto inline-flex rounded-full bg-success-soft px-3 py-1 text-sm font-semibold text-accent-foreground">
+            {t("land.badge")}
+          </p>
+          <h1 className="mx-auto mt-5 max-w-3xl text-4xl font-extrabold leading-tight text-foreground sm:text-6xl">
+            {t("land.h1a")} <span className="text-primary">{t("land.h1b")}</span>
+          </h1>
+          <p className="mx-auto mt-5 max-w-2xl text-lg text-muted-foreground">
+            {t("land.sub", vars)}
+          </p>
+          <div className="mt-8 flex justify-center">
+            <TrialButton className="w-full sm:w-auto" />
+          </div>
+        </section>
+
+        <section aria-labelledby="benefits" className="bg-secondary/60 py-14">
+          <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+            <h2 id="benefits" className="text-center text-3xl font-bold">
+              {t("land.benefitsTitle")}
+            </h2>
+            <ul className="mt-8 grid gap-4 md:grid-cols-3">
+              {BENEFITS.map(({ icon: Icon, title, text }) => (
+                <li key={title} className="rounded-2xl border border-border bg-card p-6 shadow-soft">
+                  <span className="flex size-12 items-center justify-center rounded-xl bg-primary-soft text-primary">
+                    <Icon className="size-6" />
+                  </span>
+                  <h3 className="mt-4 text-xl font-semibold">{t(title)}</h3>
+                  <p className="mt-2 text-muted-foreground">{t(text)}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section aria-labelledby="preview" className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6">
+          <h2 id="preview" className="text-center text-3xl font-bold">
+            {t("land.previewTitle")}
+          </h2>
+          <p className="mx-auto mt-2 max-w-xl text-center text-muted-foreground">
+            {t("land.previewSub")}
+          </p>
+          <div className="mt-8 grid gap-6 lg:grid-cols-2">
+            <DashboardPreview />
+            <CalendarPreview />
+          </div>
+        </section>
+
+        <section aria-labelledby="faq" className="bg-secondary/60 py-14">
+          <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
+            <h2 id="faq" className="text-center text-3xl font-bold">
+              {t("land.faqTitle")}
+            </h2>
+            <Accordion type="single" collapsible className="mt-6 rounded-2xl border border-border bg-card px-5 shadow-soft">
+              {FAQ.map((item) => (
+                <AccordionItem key={item.q} value={item.q} className="last:border-b-0">
+                  <AccordionTrigger className="py-5 text-start text-base font-semibold">
+                    {t(item.q, vars)}
+                  </AccordionTrigger>
+                  <AccordionContent className="text-base text-muted-foreground">{t(item.a, vars)}</AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          </div>
+        </section>
+
+        <section className="mx-auto w-full max-w-6xl px-4 py-16 text-center sm:px-6">
+          <h2 className="text-3xl font-bold">{t("land.finalTitle")}</h2>
+          <p className="mx-auto mt-2 max-w-xl text-muted-foreground">{t("land.finalSub")}</p>
+          <div className="mt-6 flex justify-center">
+            <TrialButton className="w-full sm:w-auto" />
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-border px-4 py-6 text-center text-sm text-muted-foreground">
+        © {new Date().getFullYear()} {APP_NAME}
+      </footer>
+    </div>
+  );
+}
+
+function Frame({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <figure className="overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
+      <div className="flex items-center gap-1.5 border-b border-border bg-secondary/70 px-4 py-2.5" aria-hidden="true">
+        <span className="size-2.5 rounded-full bg-border" />
+        <span className="size-2.5 rounded-full bg-border" />
+        <span className="size-2.5 rounded-full bg-border" />
+      </div>
+      <div className="p-4 sm:p-5" aria-hidden="true">
+        {children}
+      </div>
+      <figcaption className="border-t border-border px-4 py-3 text-sm font-medium text-muted-foreground">{label}</figcaption>
+    </figure>
+  );
+}
+
+function DashboardPreview() {
+  const { t } = useI18n();
+  const stats = [
+    { label: t("dash.today"), value: "6", tone: "bg-primary-soft text-primary" },
+    { label: t("nav.clients"), value: "148", tone: "bg-success-soft text-accent-foreground" },
+    { label: t("status.missed"), value: "2", tone: "bg-destructive-soft text-destructive" },
+  ];
+  const done = "bg-success-soft text-accent-foreground";
+  const booked = "bg-primary-soft text-primary";
+  const rows = [
+    { time: "09:00", name: "Maya Lindqvist", service: t("psvc.initialAssessment"), status: t("status.completed"), tone: done },
+    { time: "10:30", name: "Daniel Okafor", service: t("psvc.followUpSession"), status: t("status.confirmed"), tone: booked },
+    { time: "13:00", name: "Sofia Marchetti", service: t("psvc.sportsRehab"), status: t("status.confirmed"), tone: booked },
+  ];
+  return (
+    <Frame label={t("land.capDashboard")}>
+      <div className="grid grid-cols-3 gap-2">
+        {stats.map((s) => (
+          <div key={s.label} className="rounded-xl border border-border p-3">
+            <p className="text-2xl font-bold">{s.value}</p>
+            <p className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${s.tone}`}>{s.label}</p>
+          </div>
+        ))}
+      </div>
+      <ul className="mt-3 divide-y divide-border rounded-xl border border-border">
+        {rows.map((r) => (
+          <li key={r.time} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5">
+            <span className="text-sm font-semibold tabular-nums">{r.time}</span>
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-medium">{r.name}</span>
+              <span className="block truncate text-xs text-muted-foreground">{r.service}</span>
+            </span>
+            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${r.tone}`}>{r.status}</span>
+          </li>
+        ))}
+      </ul>
+    </Frame>
+  );
+}
+
+function CalendarPreview() {
+  const { t, formatDate } = useI18n();
+  // 5 January 2026 is a Monday: used only to name the weekdays in the visitor's language.
+  const days = [5, 6, 7, 8, 9].map((d) => formatDate(new Date(2026, 0, d), "EEE"));
+  const blocks: { day: number; top: number; height: number; label: string; tone: string }[] = [
+    { day: 0, top: 4, height: 22, label: "09:00 Maya", tone: "bg-success-soft text-accent-foreground border-success/30" },
+    { day: 0, top: 52, height: 18, label: "13:00 Sofia", tone: "bg-primary-soft text-primary border-primary/20" },
+    { day: 1, top: 22, height: 18, label: "10:30 Daniel", tone: "bg-primary-soft text-primary border-primary/20" },
+    { day: 2, top: 8, height: 26, label: "09:30 Ines", tone: "bg-primary-soft text-primary border-primary/20" },
+    { day: 2, top: 60, height: 16, label: "14:00 Tom", tone: "bg-destructive-soft text-destructive border-destructive/25" },
+    { day: 3, top: 34, height: 22, label: "11:30 Aiko", tone: "bg-primary-soft text-primary border-primary/20" },
+    { day: 4, top: 12, height: 18, label: "10:00 Noor", tone: "bg-success-soft text-accent-foreground border-success/30" },
+  ];
+  return (
+    <Frame label={t("land.capCalendar")}>
+      <div className="grid grid-cols-5 overflow-hidden rounded-xl border border-border">
+        {days.map((d, i) => (
+          <div key={d} className={i > 0 ? "border-s border-border" : undefined}>
+            <p className="border-b border-border py-1.5 text-center text-xs font-semibold text-muted-foreground">{d}</p>
+            <div className="relative h-52 bg-[linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] bg-[length:100%_2rem]">
+              {blocks
+                .filter((b) => b.day === i)
+                .map((b) => (
+                  <span
+                    key={b.label}
+                    className={`absolute inset-x-1 overflow-hidden rounded-md border px-1 py-0.5 text-[0.65rem] font-semibold leading-tight ${b.tone}`}
+                    style={{ top: `${b.top}%`, height: `${b.height}%` }}
+                  >
+                    {b.label}
+                  </span>
+                ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </Frame>
+  );
+}
